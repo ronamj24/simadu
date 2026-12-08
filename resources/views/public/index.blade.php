@@ -1,116 +1,107 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    <!-- Kolom Kiri: Form Pengaduan -->
-    <div class="lg:col-span-2 bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
-        <h1 class="text-2xl font-bold text-slate-900 mb-1">Formulir Aduan & Permintaan Layanan Teknis</h1>
-        <p class="text-sm text-slate-500 mb-6">Lengkapi data kendala teknis atau permohonan layanan IT untuk mendapatkan nomor tiket pelacakan.</p>
-
-        @if ($errors->any())
-            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded text-sm">
-                <p class="font-bold mb-1">Periksa kembali isian formulir:</p>
-                <ul class="list-disc list-inside">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+<section class="bg-gradient-to-br from-[#0f2547] to-[#164e75] text-white">
+    <div class="max-w-6xl mx-auto px-4 py-16 md:py-24 grid md:grid-cols-5 gap-10 items-center">
+        <div class="md:col-span-3">
+            <h1 class="text-4xl md:text-5xl font-extrabold leading-tight">Kendala teknis? Laporkan, lalu pantau sampai selesai.</h1>
+            <p class="mt-4 text-slate-200 max-w-xl">Purwarupa sistem layanan untuk aduan dan permintaan bantuan teknis dari OPD maupun masyarakat.</p>
+            <div class="mt-8 flex flex-wrap gap-3 font-bold">
+                <a href="#lapor" class="px-5 py-3 rounded-xl bg-cyan-300 text-[#0f2547]">Buat Laporan</a>
+                <a href="{{ route('ticket.track') }}" class="px-5 py-3 rounded-xl border border-white/40">Lacak Tiket</a>
             </div>
-        @endif
+        </div>
+        <ul class="md:col-span-2 rounded-2xl bg-white/10 backdrop-blur border border-white/20 p-6 space-y-4">
+            <li class="flex gap-3"><i data-lucide="layers" class="text-cyan-300"></i>{{ count($categories) }} jenis layanan tersedia</li>
+            <li class="flex gap-3"><i data-lucide="ticket" class="text-emerald-300"></i>Kode tiket unik otomatis</li>
+            <li class="flex gap-3"><i data-lucide="history" class="text-amber-300"></i>Riwayat penanganan bisa dilacak</li>
+        </ul>
+    </div>
+</section>
 
-        <form action="{{ route('ticket.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+<div class="max-w-6xl mx-auto px-4 space-y-16 mt-14">
+    <section id="layanan" class="scroll-mt-24">
+        <h2 class="text-2xl font-extrabold">Jenis layanan</h2>
+        <p class="text-slate-500 mb-6">Klik salah satu untuk langsung memilihnya di formulir.</p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            @forelse ($categories as $category)
+                <button type="button" data-category="{{ $category->id }}" class="panel p-5 text-left hover:border-cyan-500">
+                    <i data-lucide="wrench" class="text-cyan-700 mb-3"></i>
+                    <strong class="block">{{ $category->name }}</strong>
+                    <span class="text-sm text-slate-500">{{ $category->description }}</span>
+                </button>
+            @empty
+                <p>Belum ada kategori layanan.</p>
+            @endforelse
+        </div>
+    </section>
+
+    <section>
+        <h2 class="text-2xl font-extrabold mb-6">Alur layanan</h2>
+        <ol class="grid md:grid-cols-4 gap-4">
+            @foreach (['Isi formulir' => 'Jelaskan kendala dan lampirkan foto.', 'Simpan kode' => 'Catat kode tiket yang muncul.', 'Diproses' => 'Staf teknis menangani laporan.', 'Selesai' => 'Cek hasilnya di halaman lacak.'] as $step => $text)
+                <li class="border-t-4 border-cyan-600 pt-3"><strong>{{ $loop->iteration }}. {{ $step }}</strong><p class="text-sm text-slate-500">{{ $text }}</p></li>
+            @endforeach
+        </ol>
+    </section>
+
+    <section>
+        <h2 class="text-2xl font-extrabold mb-4">Pertanyaan umum</h2>
+        @foreach (['Bagaimana cara melacak laporan?' => 'Masukkan kode tiket di halaman Lacak Tiket.', 'Apa yang perlu ditulis?' => 'Lokasi, waktu kejadian, gejala, dan pesan error jika ada.', 'Bagaimana memilih prioritas?' => 'Tinggi jika layanan berhenti, sedang jika terganggu, rendah untuk permintaan biasa.'] as $question => $answer)
+            <details class="panel p-4 mb-3"><summary class="font-semibold cursor-pointer">{{ $question }}</summary><p class="mt-2 text-slate-600">{{ $answer }}</p></details>
+        @endforeach
+    </section>
+
+    <section id="lapor" class="panel p-5 md:p-8 scroll-mt-24">
+        <h2 class="text-2xl font-extrabold mb-6">Buat laporan</h2>
+        <form id="reportForm" action="{{ route('ticket.store') }}" method="POST" enctype="multipart/form-data" class="grid md:grid-cols-2 gap-5">
             @csrf
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-semibold mb-1">Nama Lengkap Pelapor *</label>
-                    <input type="text" name="reporter_name" value="{{ old('reporter_name') }}" required placeholder="Contoh: Budi Santoso"
-                        class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold mb-1">Kontak (No. WA / Email) *</label>
-                    <input type="text" name="reporter_contact" value="{{ old('reporter_contact') }}" required placeholder="Contoh: 081234567890"
-                        class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
+            <h3 class="md:col-span-2 font-bold text-cyan-800">Tahap 1: Data pelapor</h3>
+            @foreach (['reporter_name' => ['Nama pelapor', 'user'], 'reporter_contact' => ['Kontak (WhatsApp/email)', 'phone'], 'agency_name' => ['Instansi / asal', 'building-2']] as $name => [$label, $icon])
+                <label class="block font-semibold text-sm"><span class="flex gap-2 mb-1"><i data-lucide="{{ $icon }}" class="w-4 h-4"></i>{{ $label }}</span>
+                    <input name="{{ $name }}" value="{{ old($name) }}" class="field" required></label>
+            @endforeach
+            <h3 class="md:col-span-2 font-bold text-cyan-800">Tahap 2: Detail kendala</h3>
+            <label class="font-semibold text-sm">Kategori
+                <select name="category_id" id="category_id" class="field mt-1" required>
+                    <option value="">Pilih kategori</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>{{ $category->name }}</option>
+                    @endforeach
+                </select></label>
+            <label class="font-semibold text-sm">Prioritas
+                <select name="priority" class="field mt-1" required>
+                    @foreach (['rendah', 'sedang', 'tinggi'] as $priority)
+                        <option value="{{ $priority }}" @selected(old('priority', 'sedang') === $priority)>{{ ucfirst($priority) }}</option>
+                    @endforeach
+                </select></label>
+            <label class="md:col-span-2 font-semibold text-sm">Judul laporan<input name="title" value="{{ old('title') }}" class="field mt-1" required></label>
+            <label class="md:col-span-2 font-semibold text-sm">Deskripsi<textarea name="description" rows="5" class="field mt-1" required>{{ old('description') }}</textarea></label>
+            <h3 class="md:col-span-2 font-bold text-cyan-800">Tahap 3: Foto bukti</h3>
+            <div class="md:col-span-2">
+                <input type="file" name="attachment" id="attachment" accept="image/*" class="field" aria-label="Lampiran gambar">
+                <img id="preview" alt="Pratinjau lampiran" class="hidden mt-3 max-h-56 rounded-xl">
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-semibold mb-1">Asal OPD / Instansi *</label>
-                    <input type="text" name="agency_name" value="{{ old('agency_name') }}" required placeholder="Contoh: Kecamatan Purwokerto Timur"
-                        class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold mb-1">Kategori Layanan *</label>
-                    <select name="category_id" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                        <option value="">-- Pilih Kategori --</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-semibold mb-1">Judul Kendala / Permohonan *</label>
-                    <input type="text" name="title" value="{{ old('title') }}" required placeholder="Contoh: Gangguan koneksi internet ruang pelayanan"
-                        class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold mb-1">Tingkat Urgensi *</label>
-                    <select name="priority" required class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                        <option value="rendah">Rendah</option>
-                        <option value="sedang" selected>Sedang</option>
-                        <option value="tinggi">Tinggi (Mendesak)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold mb-1">Deskripsi Detail Kendala *</label>
-                <textarea name="description" rows="4" required placeholder="Jelaskan kronologi masalah, pesan error yang muncul, atau spesifikasi layanan yang diajukan..."
-                    class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">{{ old('description') }}</textarea>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold mb-1">Lampiran Foto / Screenshot (Opsional, JPG/PNG maks 2MB)</label>
-                <input type="file" name="attachment" accept="image/png, image/jpeg"
-                    class="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-            </div>
-
-            <div class="pt-2">
-                <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 px-6 rounded-lg shadow transition">
-                    Kirim Laporan & Dapatkan Kode Tiket
-                </button>
-            </div>
+            <button id="submitBtn" class="md:col-span-2 py-3 rounded-xl bg-[#0f2547] text-white font-bold disabled:opacity-60">Kirim Laporan</button>
         </form>
-    </div>
-
-    <!-- Kolom Kanan: Kotak Lacak Tiket & Panduan -->
-    <div class="space-y-6">
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-            <h2 class="text-lg font-bold text-slate-900 mb-2">Sudah Punya Kode Tiket?</h2>
-            <p class="text-xs text-slate-500 mb-4">Masukkan kode tiket Anda untuk memantau status penanganan secara real-time.</p>
-            <form action="{{ route('ticket.track') }}" method="GET" class="space-y-3">
-                <input type="text" name="code" required placeholder="Contoh: APT-20261208-001"
-                    class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-blue-950 font-bold py-2 px-4 rounded-lg transition text-sm">
-                    Lacak Progres Tiket
-                </button>
-            </form>
-        </div>
-
-        <div class="bg-blue-50 border border-blue-200 p-5 rounded-xl text-sm text-blue-900 space-y-2">
-            <h3 class="font-bold">Alur Penanganan Layanan:</h3>
-            <ol class="list-decimal list-inside space-y-1 text-xs text-blue-800">
-                <li>Kirim formulir kendala/permohonan teknis.</li>
-                <li>Catat atau salin <strong>Kode Tiket</strong> yang muncul.</li>
-                <li>Staf teknis melakukan verifikasi dan tindak lanjut.</li>
-                <li>Pantau catatan progres melalui menu <strong>Lacak Tiket</strong>.</li>
-            </ol>
-        </div>
-    </div>
+    </section>
 </div>
+
+<script>
+    document.querySelectorAll('[data-category]').forEach(card => card.addEventListener('click', () => {
+        document.getElementById('category_id').value = card.dataset.category;
+        document.getElementById('lapor').scrollIntoView();
+    }));
+    document.getElementById('attachment').addEventListener('change', event => {
+        const file = event.target.files[0], img = document.getElementById('preview');
+        img.classList.toggle('hidden', !file);
+        if (file) img.src = URL.createObjectURL(file);
+    });
+    const button = document.getElementById('submitBtn');
+    document.getElementById('reportForm').addEventListener('submit', () => {
+        button.disabled = true;
+        button.textContent = 'Mengirim laporan…';
+    });
+    window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = 'Kirim Laporan'; });
+</script>
 @endsection

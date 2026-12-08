@@ -1,100 +1,72 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6">
-    @if (session('success'))
-        <div class="bg-emerald-50 border border-emerald-300 text-emerald-900 p-4 rounded-xl text-sm">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    <!-- Kotak Pencarian Tiket -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <h1 class="text-xl font-bold text-slate-900 mb-3">Pelacakan Status Tiket Layanan</h1>
-        <form action="{{ route('ticket.track') }}" method="GET" class="flex flex-col sm:flex-row gap-3">
-            <input type="text" name="code" value="{{ $code }}" required placeholder="Masukkan Kode Tiket (Contoh: APT-20261208-001)"
-                class="flex-grow border border-slate-300 rounded-lg px-4 py-2 text-sm uppercase focus:ring-2 focus:ring-blue-600 focus:outline-none">
-            <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-6 py-2 rounded-lg text-sm transition">
-                Cari Tiket
-            </button>
-        </form>
-    </div>
-
-    @if ($code !== '' && !$ticket)
-        <div class="bg-red-50 border border-red-200 text-red-800 p-6 rounded-xl text-center text-sm">
-            Kode tiket <strong>{{ strtoupper($code) }}</strong> tidak ditemukan. Periksa kembali penulisan kode tiket Anda.
-        </div>
-    @endif
+<div class="max-w-3xl mx-auto px-4 py-10 space-y-6">
+    <h1 class="text-3xl font-extrabold text-[#0f2547]">Lacak tiket</h1>
+    <form action="{{ route('ticket.track') }}" method="GET" class="flex gap-2">
+        <input name="code" value="{{ $code ?? '' }}" placeholder="APT-YYYYMMDD-001" class="field" aria-label="Kode tiket" required>
+        <button class="px-5 rounded-xl bg-[#0f2547] text-white font-bold">Lacak</button>
+    </form>
 
     @if ($ticket)
-        <!-- Detail Tiket -->
-        <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200 space-y-6">
-            <div class="flex flex-wrap justify-between items-start gap-4 border-b border-slate-200 pb-4">
-                <div>
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Kode Tiket</span>
-                    <div class="flex items-center gap-3 mt-0.5">
-                        <h2 class="text-2xl font-extrabold text-blue-900" id="ticketCode">{{ $ticket->ticket_code }}</h2>
-                        <button onclick="navigator.clipboard.writeText('{{ $ticket->ticket_code }}'); alert('Kode tiket berhasil disalin!');"
-                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded border border-slate-300">
-                            Salin Kode
-                        </button>
-                    </div>
-                </div>
-                <div>
-                    @php
-                        $badge = match($ticket->status) {
-                            'menunggu' => 'bg-amber-100 text-amber-800 border-amber-300',
-                            'diproses' => 'bg-blue-100 text-blue-800 border-blue-300',
-                            'selesai'  => 'bg-emerald-100 text-emerald-800 border-emerald-300',
-                        };
-                    @endphp
-                    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase border {{ $badge }}">
-                        Status: {{ $ticket->status }}
-                    </span>
-                </div>
+        @php
+            $steps = ['menunggu' => 'Menunggu', 'diproses' => 'Diproses', 'selesai' => 'Selesai'];
+            $current = array_search($ticket->status, array_keys($steps));
+            $urgency = ['rendah' => 'bg-emerald-700', 'sedang' => 'bg-amber-700', 'tinggi' => 'bg-rose-700'];
+        @endphp
+        <article class="panel p-6 space-y-5">
+            <div class="flex flex-wrap justify-between gap-3">
+                <button type="button" id="copyBtn" data-code="{{ $ticket->ticket_code }}" class="flex gap-2 font-extrabold text-cyan-800">{{ $ticket->ticket_code }} <i data-lucide="copy"></i></button>
+                <span class="px-3 py-1 rounded-full text-white text-sm font-bold {{ $urgency[$ticket->priority] ?? 'bg-slate-600' }}">Prioritas {{ $ticket->priority }}</span>
             </div>
+            <ol class="grid grid-cols-3 gap-2 text-center text-sm font-bold">
+                @foreach ($steps as $label)
+                    <li class="border-t-8 rounded pt-2 {{ $loop->index <= $current ? 'border-emerald-500 text-emerald-700' : 'border-slate-200 text-slate-400' }}">{{ $label }}</li>
+                @endforeach
+            </ol>
+            <div>
+                <h2 class="text-xl font-bold">{{ $ticket->title }}</h2>
+                <p class="text-sm text-slate-500">{{ $ticket->category->name ?? '-' }} | {{ $ticket->agency_name }} | {{ $ticket->reporter_name }}</p>
+                <p class="mt-3 whitespace-pre-line">{{ $ticket->description }}</p>
+            </div>
+            @if ($ticket->attachment)
+                <button type="button" onclick="document.getElementById('lightbox').showModal()">
+                    <img src="{{ asset('storage/' . $ticket->attachment) }}" alt="Lampiran, klik untuk memperbesar" class="max-h-48 rounded-xl">
+                </button>
+                <dialog id="lightbox" class="rounded-xl p-3 backdrop:bg-black/70">
+                    <form method="dialog" class="text-right"><button class="font-bold">Tutup</button></form>
+                    <img src="{{ asset('storage/' . $ticket->attachment) }}" alt="Lampiran" class="max-h-[80vh] max-w-full">
+                </dialog>
+            @endif
+        </article>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div>
-                    <span class="text-slate-400 block text-xs">Pelapor & Instansi</span>
-                    <span class="font-semibold">{{ $ticket->reporter_name }}</span> ({{ $ticket->agency_name }})
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-xs">Kategori & Urgensi</span>
-                    <span class="font-semibold">{{ $ticket->category->name }}</span> — <span class="uppercase text-xs font-bold">{{ $ticket->priority }}</span>
-                </div>
-                <div class="sm:col-span-2">
-                    <span class="text-slate-400 block text-xs">Judul Kendala</span>
-                    <span class="font-bold text-base text-slate-900">{{ $ticket->title }}</span>
-                    <p class="text-slate-600 mt-1 whitespace-pre-line">{{ $ticket->description }}</p>
-                </div>
-                @if ($ticket->attachment)
-                    <div class="sm:col-span-2">
-                        <span class="text-slate-400 block text-xs mb-1">Lampiran Bukti</span>
-                        <a href="{{ asset('storage/' . $ticket->attachment) }}" target="_blank" class="inline-block">
-                            <img src="{{ asset('storage/' . $ticket->attachment) }}" alt="Bukti Lampiran" class="max-h-48 rounded-lg border border-slate-200">
-                        </a>
-                    </div>
-                @endif
-            </div>
-
-            <!-- Timeline Riwayat Penanganan (ticket_logs) -->
-            <div class="border-t border-slate-200 pt-5">
-                <h3 class="font-bold text-slate-900 mb-4">Riwayat Tindak Lanjut (Timeline)</h3>
-                <div class="space-y-4 border-l-2 border-blue-200 ml-2 pl-5">
-                    @foreach ($ticket->logs as $log)
-                        <div class="relative">
-                            <div class="w-3 h-3 bg-blue-600 rounded-full absolute -left-[27px] top-1.5 ring-4 ring-white"></div>
-                            <div class="text-xs text-slate-400">
-                                {{ $log->created_at->format('d M Y, H:i') }} WIB • Oleh: <strong class="text-slate-600">{{ $log->user ? $log->user->name : 'Sistem' }}</strong>
-                            </div>
-                            <div class="text-xs font-bold uppercase text-blue-800 mt-0.5">Status: {{ $log->status }}</div>
-                            <p class="text-sm text-slate-700 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-100">{{ $log->note }}</p>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
+        <section class="panel p-6">
+            <h2 class="font-bold text-lg mb-4">Riwayat penanganan</h2>
+            <ol class="border-l-2 border-cyan-200 ml-2 space-y-5">
+                @forelse ($ticket->logs->sortByDesc('created_at') as $log)
+                    <li class="relative pl-6">
+                        <span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-cyan-600"></span>
+                        <strong>{{ ucfirst($log->status) }}</strong>
+                        <p>{{ $log->note }}</p>
+                        <small class="text-slate-500">{{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i') }} oleh {{ $log->user->name ?? 'Sistem' }}</small>
+                    </li>
+                @empty
+                    <li class="pl-6">Belum ada riwayat.</li>
+                @endforelse
+            </ol>
+        </section>
+        <div id="toast" role="status" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl"></div>
+        <script>
+            document.getElementById('copyBtn').addEventListener('click', async function () {
+                const toast = document.getElementById('toast');
+                try { await navigator.clipboard.writeText(this.dataset.code); toast.textContent = 'Kode tiket disalin'; }
+                catch (e) { toast.textContent = 'Gagal menyalin, salin kode secara manual'; }
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 2500);
+            });
+        </script>
+    @elseif (!empty($code))
+        <p class="panel p-6">Tiket <strong>{{ $code }}</strong> tidak ditemukan. Periksa kembali kodenya.</p>
     @endif
 </div>
 @endsection
