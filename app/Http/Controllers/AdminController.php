@@ -19,25 +19,30 @@ class AdminController extends Controller
             'selesai'  => Ticket::where('status', 'selesai')->count(),
         ];
 
-        $query = Ticket::with('category')->latest();
+        $query = Ticket::with('category')
+            ->orderByRaw("CASE status WHEN 'menunggu' THEN 1 WHEN 'diproses' THEN 2 WHEN 'selesai' THEN 3 ELSE 4 END ASC")
+            ->orderByRaw("CASE priority WHEN 'tinggi' THEN 1 WHEN 'sedang' THEN 2 WHEN 'rendah' THEN 3 ELSE 4 END ASC")
+            ->latest();
 
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            $query->where('status',$request->status);
+        }
+        if ($request->filled('priority')) {
+            $query->where('priority',$request->priority);
         }
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $query->where('category_id',$request->category_id);
         }
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search =$request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('ticket_code', 'ilike', "%{$search}%")
+                $q->where('ticket_code', 'ilike', "\%{$search}%")
                   ->orWhere('title', 'ilike', "%{$search}%")
                   ->orWhere('agency_name', 'ilike', "%{$search}%");
             });
         }
 
-        $tickets    = $query->get();
-        $categories = Category::all();
+        $tickets    = $query->get();$categories = Category::all();
 
         return view('admin.dashboard', compact('stats', 'tickets', 'categories'));
     }
@@ -48,9 +53,9 @@ class AdminController extends Controller
         return view('admin.ticket-detail', compact('ticket'));
     }
 
-    public function updateTicket(Request $request, Ticket $ticket)
+    public function updateTicket(Request $request, Ticket$ticket)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'status'   => 'required|in:menunggu,diproses,selesai',
             'priority' => 'required|in:rendah,sedang,tinggi',
             'note'     => 'required|string',
@@ -85,7 +90,7 @@ class AdminController extends Controller
 
     public function storeCategory(Request $request)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'name'        => 'required|string|max:100|unique:categories,name',
             'description' => 'nullable|string',
         ]);
@@ -94,9 +99,9 @@ class AdminController extends Controller
         return back()->with('success', 'Kategori layanan baru berhasil ditambahkan.');
     }
 
-    public function updateCategory(Request $request, Category $category)
+    public function updateCategory(Request $request, Category$category)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'name'        => 'required|string|max:100|unique:categories,name,' . $category->id,
             'description' => 'nullable|string',
         ]);
@@ -111,7 +116,6 @@ class AdminController extends Controller
         return back()->with('success', 'Kategori layanan berhasil dihapus.');
     }
 
-    // Ganti method exportCsv() lama di AdminController dengan method ini.
     public function exportCsv()
     {
         $filename = 'laporan-simadu-' . now('Asia/Jakarta')->format('Ymd-His') . '.csv';
@@ -120,20 +124,17 @@ class AdminController extends Controller
             $file = fopen('php://output', 'w');
             fwrite($file, "\xEF\xBB\xBF");
 
-            // Tab di depan: nomor HP tetap teks dan isian publik tidak dijalankan sebagai rumus Excel.
-            $safe = fn ($v) => preg_match('/^\s*([=+\-@]|\d+$)/', (string) $v) ? "\t" . $v : (string) $v;
-            $write = fn (array $row) => fputcsv($file, $row, ';', '"', '');
+            $safe = fn ($v) => preg_match('/^\s*([=+\-@]|\d+$)/', (string)$v) ? "\t" . $v : (string)$v;
+            $write = fn (array$row) => fputcsv($file,$row, ';', '"', '');
 
             $write(['No', 'Kode Tiket', 'Tanggal & Waktu Lapor', 'Nama Pelapor', 'Kontak Pelapor', 'Asal OPD / Instansi', 'Kategori Layanan', 'Judul Kendala', 'Deskripsi Kendala', 'Tingkat Urgensi', 'Status Penanganan', 'Catatan Tindak Lanjut Terakhir']);
 
             $tickets = \App\Models\Ticket::with(['category', 'logs'])
                 ->orderBy('created_at', 'asc')->orderBy('id', 'asc')->get();
 
-            foreach ($tickets as $i => $t) {
-                $write([
-                    $i + 1,
-                    $t->ticket_code,
-                    $t->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
+            foreach ($tickets as $i =>$t) {
+                $write([$i + 1,
+                    $t->ticket_code,$t->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
                     $safe($t->reporter_name),
                     $safe($t->reporter_contact),
                     $safe($t->agency_name),
