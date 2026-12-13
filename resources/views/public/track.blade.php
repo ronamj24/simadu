@@ -2,17 +2,17 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-10 space-y-6">
-    <h1 class="text-3xl font-extrabold text-[#0f2547]">Lacak tiket</h1>
+    <h1 class="text-3xl font-extrabold text-[#0B192C]">Lacak tiket</h1>
     <form action="{{ route('ticket.track') }}" method="GET" class="flex gap-2">
         <input name="code" value="{{ $code ?? '' }}" placeholder="APT-YYYYMMDD-001" class="field" aria-label="Kode tiket" required>
-        <button class="px-5 rounded-xl bg-[#0f2547] text-white font-bold">Lacak</button>
+        <button class="px-5 rounded-xl bg-[#0B192C] text-white font-bold">Lacak</button>
     </form>
 
     @if ($ticket)
         @php
-            $steps = ['menunggu' => 'Menunggu', 'diproses' => 'Diproses', 'selesai' => 'Selesai'];
+            $steps = ['menunggu' => 'Tiket Diterima', 'diproses' => 'Sedang Ditangani', 'selesai' => 'Selesai'];
             $current = array_search($ticket->status, array_keys($steps));
-            $urgency = ['rendah' => 'bg-emerald-700', 'sedang' => 'bg-amber-700', 'tinggi' => 'bg-rose-700'];
+            $urgency = ['rendah' => 'bg-blue-700', 'sedang' => 'bg-amber-700', 'tinggi' => 'bg-rose-700'];
         @endphp
         <article class="panel p-6 space-y-5">
             <div class="flex flex-wrap justify-between gap-3">
@@ -21,7 +21,7 @@
             </div>
             <ol class="grid grid-cols-3 gap-2 text-center text-sm font-bold">
                 @foreach ($steps as $label)
-                    <li class="border-t-8 rounded pt-2 {{ $loop->index <= $current ? 'border-emerald-500 text-emerald-700' : 'border-slate-200 text-slate-400' }}">{{ $label }}</li>
+                    <li class="border-t-8 rounded pt-2 {{ $loop->index <= $current ? 'border-blue-500 text-blue-700' : 'border-slate-200 text-slate-400' }}">{{ $label }}</li>
                 @endforeach
             </ol>
             <div>

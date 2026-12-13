@@ -111,36 +111,41 @@ class AdminController extends Controller
         return back()->with('success', 'Kategori layanan berhasil dihapus.');
     }
 
+    // Ganti method exportCsv() lama di AdminController dengan method ini.
     public function exportCsv()
     {
-        $tickets  = Ticket::with('category')->latest()->get();
-        $filename = 'rekap-tiket-aptika-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'laporan-simadu-' . now('Asia/Jakarta')->format('Ymd-His') . '.csv';
 
-        $headers = [
-            'Content-Type'        => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
-
-        $callback = function () use ($tickets) {
+        return response()->streamDownload(function () {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['Kode Tiket', 'Tanggal', 'Pelapor', 'Kontak', 'OPD/Instansi', 'Kategori', 'Judul Kendala', 'Urgensi', 'Status']);
+            fwrite($file, "\xEF\xBB\xBF");
 
-            foreach ($tickets as $t) {
-                fputcsv($file, [
+            // Tab di depan: nomor HP tetap teks dan isian publik tidak dijalankan sebagai rumus Excel.
+            $safe = fn ($v) => preg_match('/^\s*([=+\-@]|\d+$)/', (string) $v) ? "\t" . $v : (string) $v;
+            $write = fn (array $row) => fputcsv($file, $row, ';', '"', '');
+
+            $write(['No', 'Kode Tiket', 'Tanggal & Waktu Lapor', 'Nama Pelapor', 'Kontak Pelapor', 'Asal OPD / Instansi', 'Kategori Layanan', 'Judul Kendala', 'Deskripsi Kendala', 'Tingkat Urgensi', 'Status Penanganan', 'Catatan Tindak Lanjut Terakhir']);
+
+            $tickets = \App\Models\Ticket::with(['category', 'logs'])
+                ->orderBy('created_at', 'asc')->orderBy('id', 'asc')->get();
+
+            foreach ($tickets as $i => $t) {
+                $write([
+                    $i + 1,
                     $t->ticket_code,
-                    $t->created_at->format('Y-m-d H:i'),
-                    $t->reporter_name,
-                    $t->reporter_contact,
-                    $t->agency_name,
-                    $t->category->name ?? '-',
-                    $t->title,
-                    strtoupper($t->priority),
-                    strtoupper($t->status),
+                    $t->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
+                    $safe($t->reporter_name),
+                    $safe($t->reporter_contact),
+                    $safe($t->agency_name),
+                    $safe($t->category->name ?? '-'),
+                    $safe($t->title),
+                    $safe($t->description),
+                    ucfirst($t->priority),
+                    ucfirst($t->status),
+                    $safe($t->logs->sortByDesc('id')->first()->note ?? '-'),
                 ]);
             }
             fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

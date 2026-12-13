@@ -13,9 +13,9 @@ class DatabaseSeeder extends Seeder
     {
         // 1. Akun Staf Admin Aptika
         User::updateOrCreate(
-            ['email' => 'admin@aptika.banyumas.go.id'],
+            ['email' => 'admin@simadu.id'],
             [
-                'name' => 'Staf Teknis Aptika',
+                'name' => 'Administrator',
                 'password' => Hash::make('password123'),
             ]
         );
