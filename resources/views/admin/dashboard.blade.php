@@ -105,7 +105,16 @@
                             <td class="py-2.5 px-4"><div class="flex items-center gap-2.5">
                                 <span class="w-7 h-7 shrink-0 grid place-items-center rounded-full text-xs font-bold {{ ['bg-blue-100 text-blue-700', 'bg-sky-100 text-sky-700', 'bg-amber-100 text-amber-700'][$ticket->id % 3] }}">{{ mb_strtoupper(mb_substr($ticket->reporter_name, 0, 1)) }}</span>
                                 <span><b class="block leading-tight">{{ $ticket->reporter_name }}</b><small class="text-slate-500">{{ $ticket->agency_name }}</small></span></div></td>
-                            <td class="py-2.5 px-4">{{ $ticket->title }}<small class="block text-slate-500">{{ $ticket->category->name ?? '-' }}</small></td>
+                            <td class="py-2.5 px-4">
+    {{ $ticket->title }}
+    <small class="flex flex-wrap items-center gap-1.5 text-slate-500 mt-0.5">
+        <span>{{ $ticket->category->name ?? '-' }}</span>
+        <span>•</span>
+        <span class="font-mono text-[11px] {{ $ticket->status !== 'selesai' && $ticket->created_at?->diffInHours(now()) >= 2 ? 'text-amber-600 font-semibold' : 'text-slate-400' }}">
+            {{ $ticket->created_at?->timezone('Asia/Jakarta')->diffForHumans() }}
+        </span>
+    </small>
+</td>
                             <td class="py-2.5 px-4"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold {{ ['rendah' => 'bg-sky-50 text-sky-700', 'sedang' => 'bg-amber-50 text-amber-700', 'tinggi' => 'bg-rose-50 text-rose-700'][$ticket->priority] ?? '' }}"><i class="w-1.5 h-1.5 rounded-full bg-current"></i>{{ ucfirst($ticket->priority) }}</span></td>
                             <td class="py-2.5 px-4"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold {{ ['menunggu' => 'bg-amber-50 text-amber-700', 'diproses' => 'bg-blue-50 text-blue-700', 'selesai' => 'bg-sky-50 text-sky-700'][$ticket->status] ?? 'bg-slate-100' }}"><i class="w-1.5 h-1.5 rounded-full bg-current"></i>{{ ucfirst($ticket->status) }}</span></td>
                             <td class="py-2.5 px-4"><div class="flex items-center gap-1.5">
